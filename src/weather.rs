@@ -2,10 +2,13 @@ use rand::{Rng, RngExt};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    style::{Color, Style},
+    style::{Color, Style, Stylize},
     symbols::border,
     widgets::{Block, Widget},
 };
+use serde::Deserialize;
+use std::sync::{Arc, Mutex};
+use tokio::time::{Duration, sleep};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Drop {
@@ -15,18 +18,39 @@ pub struct Drop {
     pub symbol: char,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct MainData {
+    temp: f32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Response {
+    main: MainData,
+    name: String,
+}
+
 #[derive(Debug)]
 pub struct WeatherData {
     temp: f32,
     city: String,
+    api_key: String,
 }
 
 #[derive(Debug)]
 pub struct WeatherWidget {
     drops: Vec<Drop>,
     tick: u64,
-    weather: WeatherData,
-    area: Option<Rect>,
+    weather: Arc<Mutex<WeatherData>>,
+}
+
+impl WeatherData {
+    async fn fetch(city: &str, api_key: &str) -> Result<(f32, String), reqwest::Error> {
+        let url = format!(
+            "https://api.openweathermap.org/data/2.5/weather?q={city}&appid={api_key}&units=metric&lang=pl"
+        );
+        let response = reqwest::get(&url).await?.json::<Response>().await?;
+        Ok((response.main.temp, response.name))
+    }
 }
 
 impl WeatherWidget {
@@ -42,14 +66,36 @@ impl WeatherWidget {
                 symbol: '|',
             })
         }
+
+        let weather = Arc::new(Mutex::new(WeatherData {
+            temp: 0.0,
+            city: "Poznan".to_string(),
+            api_key: "99d207a1aad1e42a4948673d914d4b9c".to_string(),
+        }));
+
+        let weather_bg = Arc::clone(&weather);
+
+        tokio::spawn(async move {
+            let (city, api_key) = {
+                let w = weather_bg.lock().unwrap();
+                (w.city.clone(), w.api_key.clone())
+            };
+
+            loop {
+                match WeatherData::fetch(&city, &api_key).await {
+                    Ok((temp, _name)) => {
+                        weather_bg.lock().unwrap().temp = temp;
+                    }
+                    Err(e) => eprintln!("Error: {e}"),
+                }
+                sleep(Duration::from_secs(15 * 60)).await;
+            }
+        });
+
         Self {
             drops,
             tick: 0,
-            weather: WeatherData {
-                temp: 0.0,
-                city: "Warszawa".to_string(),
-            },
-            area: None,
+            weather,
         }
     }
 
@@ -68,24 +114,28 @@ impl WeatherWidget {
 
     pub fn render_weather(&self, area: Rect, buf: &mut Buffer) {
         let block = Block::bordered()
-            .title(" Deszcz ")
+            .title(" Weather ".red().bold())
             .border_set(border::ROUNDED);
         let inner_area = block.inner(area);
         block.render(area, buf);
 
+        let weather = self.weather.lock().unwrap();
+
         buf.set_string(
             inner_area.x + 2,
             inner_area.y + 1,
-            format!("Miasto: {}", self.weather.city),
+            format!("Miasto: {}", weather.city),
             Style::default().fg(Color::Gray),
         );
 
         buf.set_string(
             inner_area.x + 2,
             inner_area.y + 2,
-            format!("Temp: {} C", self.weather.temp),
+            format!("Temp: {} C", weather.temp),
             Style::default().fg(Color::Cyan),
         );
+
+        drop(weather);
 
         for drop in &self.drops {
             let drop_x = inner_area.x + drop.x;

@@ -9,8 +9,10 @@ mod wifiname;
 use app::App;
 
 use crate::sysinfo::print_rest;
+use tokio;
 
-fn main() -> io::Result<()> {
+#[tokio::main]
+async fn main() -> io::Result<()> {
     let now = Local::now();
     println!("=== CZAS SYSTEMOWY ===");
     println!("Data i godzina: {}\n", now.format("%Y-%m-%d %H:%M:%S"));

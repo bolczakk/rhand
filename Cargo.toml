@@ -8,4 +8,7 @@ chrono = "0.4.45"
 crossterm = "0.29.0"
 rand = "0.10.2"
 ratatui = "0.30.2"
+reqwest = { version = "0.13.4", features = ["json"] }
+serde = { version = "1.0.229", features = ["derive"] }
 sysinfo = "0.39.6"
+tokio = { version = "1.53.1", features = ["full"] }

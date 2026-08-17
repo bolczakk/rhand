@@ -29,7 +29,7 @@ impl AppLayout {
 
         let right_rows = Layout::default()
             .direction(Direction::Vertical)
-            .constraints([Constraint::Length(8), Constraint::Min(0)])
+            .constraints([Constraint::Length(10), Constraint::Min(0)])
             .split(main_columns[1]);
 
         Self {
