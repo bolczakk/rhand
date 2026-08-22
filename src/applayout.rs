@@ -6,6 +6,7 @@ pub struct AppLayout {
     pub cpu: Rect,
     pub ram: Rect,
     pub weather: Rect,
+    pub todo_list: Rect,
     pub projects: Rect,
     pub console: Rect,
 }
@@ -32,12 +33,18 @@ impl AppLayout {
             .constraints([Constraint::Length(10), Constraint::Min(0)])
             .split(main_columns[1]);
 
+        let right_top_cols = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
+            .split(right_rows[0]);
+
         Self {
             sys_info: left_rows[0],
             cpu: left_rows[1],
             ram: left_rows[2],
-            weather: left_rows[3],
-            projects: right_rows[0],
+            weather: right_top_cols[0],
+            todo_list: right_top_cols[1],
+            projects: left_rows[3],
             console: right_rows[1],
         }
     }

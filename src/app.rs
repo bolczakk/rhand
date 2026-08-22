@@ -1,7 +1,7 @@
 use crate::applayout::AppLayout;
 use crate::sysinfo::SystemState;
 use crate::weather::WeatherWidget;
-use crossterm::{event::{self, Event, KeyCode, KeyEvent, KeyEventKind}};
+use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
 use ratatui::{
     DefaultTerminal, Frame,
     buffer::Buffer,
@@ -112,7 +112,7 @@ impl App {
         }
         Ok(())
     }
-    
+
     fn drain_console_messages(&mut self) {
         while let Ok(msg) = self.rx.try_recv() {
             self.console_lines.push(msg);
@@ -226,9 +226,10 @@ impl Widget for &App {
         let layout = AppLayout::new(inner_area);
 
         self.render_sys_info(layout.sys_info, buf);
-        self.render_gauge("CPU", self.system.cpu_usage ,layout.cpu, buf);
+        self.render_gauge("CPU", self.system.cpu_usage, layout.cpu, buf);
         self.render_gauge("RAM", self.system.ram_usage, layout.ram, buf);
         self.render_weather(layout.weather, buf);
+        self.render_todolist(layout.todo_list, buf);
         self.render_projects(layout.projects, buf);
         self.render_console(layout.console, buf);
     }
@@ -276,22 +277,24 @@ impl App {
         };
 
         let ratio = (usage / 100.0).clamp(0.0, 1.0);
-        
+
         let title_line = Line::from(vec![
             Span::styled(" ", Style::default()),
             Span::styled(title, Style::default().fg(Color::Cyan).bold()),
             Span::styled(" ", Style::default()),
         ]);
 
-        let block = Block::bordered().title(title_line).border_set(border::ROUNDED).border_style(Style::default().fg(Color::DarkGray)).padding(Padding::horizontal(1));
-    
+        let block = Block::bordered()
+            .title(title_line)
+            .border_set(border::ROUNDED)
+            .border_style(Style::default().fg(Color::DarkGray))
+            .padding(Padding::horizontal(1));
+
         let gauge = Gauge::default()
             .block(block)
             .ratio(ratio.into())
             .gauge_style(
-                Style::default()
-                    .fg(color)
-                    .bg(Color::Rgb(30, 30, 40)), // Delikatne tło ścieżki
+                Style::default().fg(color).bg(Color::Rgb(30, 30, 40)), // Delikatne tło ścieżki
             )
             .label(Span::styled(
                 format!("{:.1}%", usage),
@@ -302,8 +305,8 @@ impl App {
 
     fn render_projects(&self, area: Rect, buf: &mut Buffer) {
         let title = match self.mode {
-            Mode::Menu => " Projekty (<Up> / <Down>) ",
-            Mode::Input => " Podaj nazwę / ścieżkę projektu ",
+            Mode::Menu => " Projects ",
+            Mode::Input => " Enter project name:  ",
         };
 
         let block = Block::bordered()
@@ -320,17 +323,20 @@ impl App {
     }
 
     fn render_weather(&self, area: Rect, buf: &mut Buffer) {
-        Paragraph::new("Tutaj bedzie pogoda")
-            .centered()
-            .block(Block::bordered().title("Pogoda".red().bold()))
-            .render(area, buf);
-
         self.weather.render_weather(area, buf);
+    }
+
+    fn render_todolist(&self, area: Rect, buf: &mut Buffer) {
+        let block = Block::bordered()
+            .title(" ToDo list ".red().bold())
+            .border_set(border::ROUNDED);
+        let inner = block.inner(area);
+        block.render(area, buf);
     }
 
     fn render_console(&self, area: Rect, buf: &mut Buffer) {
         let block = Block::bordered()
-            .title(" Konsola ".red().bold())
+            .title(" Console ".red().bold())
             .border_set(border::ROUNDED);
         let inner = block.inner(area);
         block.render(area, buf);
@@ -392,11 +398,31 @@ fn create_input_text(choice: Option<Proj>, input: &str) -> Text<'static> {
 
 fn spawn_projet_creation(proj: Proj, name: &str) -> String {
     let result = match proj {
-        Proj::Rust => Command::new("cargo").args(["new", name]).stdout(Stdio::piped()).stderr(Stdio::piped()).output(),
-        Proj::C => Command::new("cargo").args(["new", name]).stdout(Stdio::piped()).stderr(Stdio::piped()).output(),
-        Proj::Cpp => Command::new("cargo").args(["new", name]).stdout(Stdio::piped()).stderr(Stdio::piped()).output(),
-        Proj::React => Command::new("cargo").args(["new", name]).stdout(Stdio::piped()).stderr(Stdio::piped()).output(),
-        Proj::Python => Command::new("cargo").args(["new", name]).stdout(Stdio::piped()).stderr(Stdio::piped()).output(),
+        Proj::Rust => Command::new("cargo")
+            .args(["new", name])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output(),
+        Proj::C => Command::new("cargo")
+            .args(["new", name])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output(),
+        Proj::Cpp => Command::new("cargo")
+            .args(["new", name])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output(),
+        Proj::React => Command::new("cargo")
+            .args(["new", name])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output(),
+        Proj::Python => Command::new("cargo")
+            .args(["new", name])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output(),
     };
 
     match result {
@@ -412,5 +438,4 @@ fn spawn_projet_creation(proj: Proj, name: &str) -> String {
             format!("Error in creating '{name}' project: {e}")
         }
     }
-
 }

@@ -9,7 +9,6 @@ mod wifiname;
 use app::App;
 
 use crate::sysinfo::print_rest;
-use tokio;
 
 #[tokio::main]
 async fn main() -> io::Result<()> {
