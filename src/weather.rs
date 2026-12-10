@@ -4,7 +4,7 @@ use ratatui::{
     layout::Rect,
     style::{Color, Style, Stylize},
     symbols::border,
-    widgets::{Block, Paragraph, Widget},
+    widgets::{Block, Padding, Paragraph, Widget},
 };
 use serde::Deserialize;
 use std::sync::{Arc, Mutex};
@@ -150,8 +150,8 @@ impl WeatherWidget {
             snow_1h: None,
             description: None,
             main: None,
-            city: "Zerkow",
-            api_key: "99d207a1aad1e42a4948673d914d4b9c",
+            city: "Poznan",
+            api_key: "your_key",
         }));
 
         let weather_bg = Arc::clone(&weather);
@@ -256,7 +256,7 @@ impl WeatherWidget {
         }
     }
 
-    pub fn render_weather(&self, area: Rect, buf: &mut Buffer) {
+    pub fn render(&self, area: Rect, buf: &mut Buffer) {
         let weather = self.weather.lock().unwrap();
 
         // Paragraph::new(weather.city)
@@ -265,8 +265,9 @@ impl WeatherWidget {
         //     .render(area, buf);
 
         let block = Block::bordered()
-            .title(" Weather ".red().bold())
-            .border_set(border::ROUNDED);
+            .title(" WEATHER ".red().bold())
+            .border_set(border::ROUNDED)
+            .padding(Padding::new(1, 1, 1, 0));
         let inner_area = block.inner(area);
         block.render(area, buf);
 
@@ -288,15 +289,18 @@ impl WeatherWidget {
         }
 
         let info_text = format!(
-            "{}: {}°C, {}",
+            "{}: {}, {}",
             weather.city,
-            weather.temp.unwrap_or(0.0),
+            weather
+                .temp
+                .map(|t| format!("{t}°C"))
+                .unwrap_or_else(|| "No internet connection".to_string()),
             weather.description.as_deref().unwrap_or("")
         );
 
         buf.set_string(
-            inner_area.x + 2,
-            inner_area.y + 1,
+            inner_area.x + 1,
+            inner_area.y,
             info_text,
             Style::default().fg(Color::Cyan),
         );

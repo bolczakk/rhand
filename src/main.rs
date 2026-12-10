@@ -3,9 +3,12 @@ use std::io;
 
 mod app;
 mod applayout;
+mod header;
 mod sysinfo;
+mod todo;
 mod weather;
 mod wifiname;
+
 use app::App;
 
 use crate::sysinfo::print_rest;
